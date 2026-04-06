@@ -1,0 +1,63 @@
+# Öğrenci: Eylül - 2021XXX
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: campus-postgres
+    environment:
+      POSTGRES_USER: campus_user
+      POSTGRES_PASSWORD: campus_pass
+      POSTGRES_DB: campus_connect
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - campus-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus_user -d campus_connect"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  nestjs:
+    build:
+      context: ./nestjs-service
+      dockerfile: Dockerfile
+    container_name: campus-nestjs
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://campus_user:campus_pass@postgres:5432/campus_connect?schema=public
+      JWT_SECRET: super-secret-jwt-key-campus-2024
+      WEBHOOK_SECRET: webhook-shared-secret-key
+      GO_SERVICE_URL: http://go-service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - campus-net
+
+  go-service:
+    build:
+      context: ./go-service
+      dockerfile: Dockerfile
+    container_name: campus-go
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://campus_user:campus_pass@postgres:5432/campus_connect?sslmode=disable
+      API_KEY: campus-go-api-key-2024
+      WEBHOOK_SECRET: webhook-shared-secret-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - campus-net
+
+volumes:
+  pgdata:
+
+networks:
+  campus-net:
+    driver: bridge

@@ -1,0 +1,9 @@
+// Öğrenci: Eylül - 2021XXX
+module campus-connect-go
+
+go 1.23
+
+require (
+	github.com/gin-gonic/gin v1.10.0
+	github.com/jackc/pgx/v5 v5.7.2
+)

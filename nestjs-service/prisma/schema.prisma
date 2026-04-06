@@ -1,0 +1,69 @@
+// Öğrenci: Eylül - 2021XXX
+// Prisma Schema for CampusConnect
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventCategory {
+  SPORT
+  MUSIC
+  TECHNOLOGY
+  ART
+  SCIENCE
+  SOCIAL
+  OTHER
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  organizedEvents Event[]          @relation("OrganizerEvents")
+  joinedEvents    EventParticipant[]
+
+  @@map("users")
+}
+
+model Event {
+  id              Int           @id @default(autoincrement())
+  title           String
+  description     String
+  category        EventCategory @default(OTHER)
+  city            String
+  date            DateTime
+  maxParticipants Int           @map("max_participants")
+  organizerId     Int           @map("organizer_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  organizer    User               @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  participants EventParticipant[]
+
+  @@map("events")
+}
+
+model EventParticipant {
+  userId   Int      @map("user_id")
+  eventId  Int      @map("event_id")
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([userId, eventId])
+  @@map("event_participants")
+}

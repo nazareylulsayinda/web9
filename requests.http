@@ -1,0 +1,222 @@
+# Öğrenci: Eylül - 2021XXX
+# CampusConnect - API Test Requests
+# Bu dosya VS Code REST Client eklentisi ile kullanılabilir
+# Tüm görevleri (G1-G12) kapsar
+
+@nestjs_url = http://localhost:3000
+@go_url = http://localhost:8080
+@api_key = campus-go-api-key-2024
+
+### ═══════════════════════════════════════════════════
+### G1: Auth - Register (Kullanıcı Kayıt)
+### ═══════════════════════════════════════════════════
+POST {{nestjs_url}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "test@beu.edu.tr",
+  "password": "password123",
+  "name": "Test Kullanıcı"
+}
+
+### ═══════════════════════════════════════════════════
+### G2: Auth - Login (Kullanıcı Giriş)
+### ═══════════════════════════════════════════════════
+POST {{nestjs_url}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "eylul@beu.edu.tr",
+  "password": "password123"
+}
+
+### ═══════════════════════════════════════════════════
+### G3: Event - Create (Etkinlik Oluşturma) [JWT Gerekli]
+### Login sonrası dönen access_token değerini buraya yapıştırın
+### ═══════════════════════════════════════════════════
+@auth_token = <LOGIN_SONRASI_ACCESS_TOKEN>
+
+POST {{nestjs_url}}/events
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "title": "Yapay Zeka Workshop",
+  "description": "ChatGPT ve AI araçlarını öğrenme atölyesi",
+  "category": "TECHNOLOGY",
+  "city": "Bitlis",
+  "date": "2024-12-01T10:00:00Z",
+  "maxParticipants": 25
+}
+
+### ═══════════════════════════════════════════════════
+### G4: Event - List with Pagination, Filtering, Sorting
+### ═══════════════════════════════════════════════════
+
+### G4a: Tüm etkinlikler (sayfalama)
+GET {{nestjs_url}}/events?page=1&limit=5
+
+###
+
+### G4b: Kategoriye göre filtreleme
+GET {{nestjs_url}}/events?category=SPORT
+
+###
+
+### G4c: Şehre göre filtreleme
+GET {{nestjs_url}}/events?city=Bitlis
+
+###
+
+### G4d: Tarihe göre sıralama (artan)
+GET {{nestjs_url}}/events?sort=date&order=asc
+
+###
+
+### G4e: Birden fazla filtre
+GET {{nestjs_url}}/events?category=TECHNOLOGY&city=Bitlis&page=1&limit=10&sort=date&order=desc
+
+### ═══════════════════════════════════════════════════
+### G5: Event - Update (Etkinlik Güncelleme) [JWT Gerekli]
+### ═══════════════════════════════════════════════════
+PATCH {{nestjs_url}}/events/1
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "title": "BEÜ Futbol Turnuvası 2024 (Güncellendi)",
+  "maxParticipants": 50
+}
+
+### ═══════════════════════════════════════════════════
+### G6: Event - Delete (Etkinlik Silme) [JWT Gerekli]
+### ═══════════════════════════════════════════════════
+DELETE {{nestjs_url}}/events/6
+Authorization: Bearer {{auth_token}}
+
+### ═══════════════════════════════════════════════════
+### G7: GraphQL - joinEvent (Etkinliğe Katılma) [JWT Gerekli]
+### ═══════════════════════════════════════════════════
+POST {{nestjs_url}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "query": "mutation { joinEvent(eventId: 4) { message event { id title participantCount participants { user { id name email } joinedAt } } } }"
+}
+
+### ═══════════════════════════════════════════════════
+### G8: GraphQL - leaveEvent (Etkinlikten Ayrılma) [JWT Gerekli]
+### ═══════════════════════════════════════════════════
+POST {{nestjs_url}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "query": "mutation { leaveEvent(eventId: 4) { message event { id title participantCount } } }"
+}
+
+### ═══════════════════════════════════════════════════
+### GraphQL - Query: Tüm Etkinlikler (DataLoader ile N+1 çözümü)
+### ═══════════════════════════════════════════════════
+POST {{nestjs_url}}/graphql
+Content-Type: application/json
+
+{
+  "query": "{ events { id title category city date maxParticipants participantCount organizer { id name email } participants { user { id name } joinedAt } } }"
+}
+
+### ═══════════════════════════════════════════════════
+### GraphQL - Query: Tek Etkinlik Detay
+### ═══════════════════════════════════════════════════
+POST {{nestjs_url}}/graphql
+Content-Type: application/json
+
+{
+  "query": "{ event(id: 1) { id title description category city date maxParticipants participantCount organizer { id name email } participants { user { id name email } joinedAt } } }"
+}
+
+### ═══════════════════════════════════════════════════
+### G9: Analytics - Top 5 Events (En Popüler 5 Etkinlik) [API Key Gerekli]
+### ═══════════════════════════════════════════════════
+GET {{go_url}}/analytics/top-events
+X-API-Key: {{api_key}}
+
+### ═══════════════════════════════════════════════════
+### G10: Analytics - Category Stats (Kategori Bazlı Sayılar) [API Key Gerekli]
+### ═══════════════════════════════════════════════════
+GET {{go_url}}/analytics/category-stats
+X-API-Key: {{api_key}}
+
+### ═══════════════════════════════════════════════════
+### G11: Webhook Test - Doğrudan Go Servisine
+### Not: Normalde bu istek NestJS'den otomatik gönderilir (Event Create sırasında)
+### ═══════════════════════════════════════════════════
+POST {{go_url}}/webhook/event
+Content-Type: application/json
+X-Webhook-Signature: <HMAC_SHA256_SIGNATURE>
+
+{
+  "type": "event.created",
+  "data": {
+    "id": 999,
+    "title": "Test Webhook Event",
+    "category": "TECHNOLOGY",
+    "city": "Bitlis",
+    "date": "2024-12-01T10:00:00Z",
+    "maxParticipants": 50,
+    "organizerId": 1
+  },
+  "timestamp": "2024-01-15T10:30:00Z"
+}
+
+### ═══════════════════════════════════════════════════
+### G12: Rate Limiter Test
+### Bu isteği 60'tan fazla kez çalıştırın, 429 dönecektir
+### ═══════════════════════════════════════════════════
+GET {{go_url}}/analytics/top-events
+X-API-Key: {{api_key}}
+
+### ═══════════════════════════════════════════════════
+### HATA TESTLERİ (RFC 7807 formatı doğrulama)
+### ═══════════════════════════════════════════════════
+
+### Hatalı Login (401)
+POST {{nestjs_url}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nonexistent@beu.edu.tr",
+  "password": "wrongpassword"
+}
+
+###
+
+### JWT olmadan Event oluşturma (401)
+POST {{nestjs_url}}/events
+Content-Type: application/json
+
+{
+  "title": "Test",
+  "description": "Test",
+  "category": "SPORT",
+  "city": "Bitlis",
+  "date": "2024-12-01T10:00:00Z",
+  "maxParticipants": 10
+}
+
+###
+
+### Geçersiz API Key (403)
+GET {{go_url}}/analytics/top-events
+X-API-Key: invalid-key
+
+###
+
+### API Key olmadan (401)
+GET {{go_url}}/analytics/top-events
+
+###
+
+### Go Service Health Check
+GET {{go_url}}/health
